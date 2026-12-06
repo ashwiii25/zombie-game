@@ -1,0 +1,6 @@
+{
+  "name": "Dead Frequency",
+  "description": "First-person survival horror engine and procedural PBR hospital ward built with Three.js and WebGL2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

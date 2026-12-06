@@ -1,0 +1,29 @@
+{
+  "name": "DEAD FREQUENCY",
+  "short_name": "DEAD FREQUENCY",
+  "description": "Free first-person 3D psychological zombie survival horror game set inside an abandoned hospital, playable directly in your desktop browser.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#040304",
+  "theme_color": "#040304",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

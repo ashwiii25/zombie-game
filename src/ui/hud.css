@@ -1,0 +1,667 @@
+/* Dead Frequency — Event-Driven Diegetic HUD & Weathered Clinical Paper Sheets */
+
+.df-root {
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-type: 'Special Elite', 'Courier New', Courier, monospace;
+  --font-mono: 'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --df-bone: #e8e3d9;
+  --df-ash: rgba(210, 206, 198, 0.58);
+  --df-crimson: #9e3530;
+  --df-amber: #b87e42;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-mono);
+  color: var(--df-bone);
+  overflow: hidden;
+}
+
+.df-root *,
+.df-root *::before,
+.df-root *::after {
+  border-radius: 0;
+}
+
+.df-hud {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.df-hud.is-visible { opacity: 1; }
+
+/* Event-Driven Camcorder Strip (Hidden at 0% during calm exploration) */
+.df-cam-strip {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1400ms ease;
+  pointer-events: none;
+}
+.df-cam-strip.is-revealed {
+  opacity: 0.72;
+  transition: opacity 420ms ease;
+}
+
+.df-cam-tl {
+  position: absolute;
+  top: 26px;
+  left: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.df-rec-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  color: rgba(234, 230, 222, 0.9);
+}
+.df-rec-dot {
+  width: 6px;
+  height: 6px;
+  background: #b83a34;
+  animation: df-rec-blink 1.2s steps(2, start) infinite;
+}
+.df-timecode {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: rgba(226, 222, 214, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+.df-cam-tr {
+  position: absolute;
+  top: 26px;
+  right: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.df-battery-readout {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: rgba(228, 224, 214, 0.84);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 220ms ease, color 220ms ease;
+}
+.df-battery-readout.is-dim { opacity: 0.54; }
+.df-battery-readout.is-amber {
+  color: var(--df-amber);
+  animation: df-pulse-soft 1.4s ease-in-out infinite;
+}
+.df-battery-readout.is-crit {
+  color: #c6463e;
+  animation: df-pulse-soft 0.7s ease-in-out infinite;
+}
+.df-radio-readout {
+  font-size: 10.5px;
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  color: rgba(200, 198, 190, 0.68);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Crimson Arterial Damage Vignette & Brief Vitals Whisper */
+.df-damage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    rgba(96, 16, 16, 0.42) 86%,
+    rgba(68, 8, 8, 0.68) 100%
+  );
+  opacity: 0;
+  transition: opacity 1100ms ease;
+}
+.df-damage-vignette.is-revealed {
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+.df-vitals-whisper {
+  position: absolute;
+  top: 72px;
+  right: 34px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: rgba(224, 220, 210, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.df-vitals-whisper.is-damage { color: rgba(212, 92, 82, 0.9); }
+.df-vitals-whisper.is-revealed {
+  opacity: 0.82;
+  transition: opacity 240ms ease;
+}
+
+/* Bottom-Center Haunting Zone Title Reveal */
+.df-zone-reveal {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  transform: translate(-50%, 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1500ms ease, transform 1500ms ease;
+}
+.df-zone-reveal.is-revealed {
+  opacity: 0.88;
+  transform: translate(-50%, 0);
+  transition: opacity 650ms ease, transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.df-zone-reveal-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 300;
+  letter-spacing: 0.34em;
+  color: rgba(192, 186, 174, 0.62);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+.df-zone-reveal-title {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.2vw, 40px);
+  font-weight: 300;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--df-bone);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+}
+
+/* Bottom-Left Understated Typewriter Clue / Pickup Feed (Zero Boxes) */
+.df-feed {
+  position: absolute;
+  bottom: 30px;
+  left: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+.df-feed-item {
+  font-family: var(--font-type);
+  font-size: 12.5px;
+  line-height: 1.45;
+  letter-spacing: 0.05em;
+  color: rgba(232, 226, 214, 0.86);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+.df-feed-item.is-warning { color: rgba(214, 152, 88, 0.92); }
+.df-feed-item.is-success { color: rgba(238, 232, 216, 0.94); }
+.df-feed-item.is-leaving { opacity: 0; transform: translateY(-4px); }
+
+/* Bottom-Center Ultra-Thin 1.5px Ghostly Stamina Hairline (< 85% only) */
+.df-stamina-wrap {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 116px;
+  height: 1.5px;
+  background: rgba(224, 220, 210, 0.14);
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.df-stamina-wrap.is-visible { opacity: 0.68; }
+.df-stamina-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: center center;
+  transform: scaleX(1);
+  background: rgba(232, 228, 218, 0.85);
+}
+.df-stamina-wrap.is-exhausted .df-stamina-fill { background: var(--df-amber); }
+
+/* Barely-Visible 2px Center Focus Dot & Frameless Hairline Prompt */
+.df-reticle-anchor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.df-reticle-dot {
+  width: 2px;
+  height: 2px;
+  background: var(--df-bone);
+  opacity: 0.26;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+  transition: opacity 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+.df-reticle-anchor.has-target .df-reticle-dot {
+  opacity: 0.96;
+  transform: scale(1.9);
+  box-shadow: 0 0 8px rgba(232, 226, 214, 0.64), 0 0 2px 1px rgba(0, 0, 0, 0.72);
+}
+.df-prompt-text {
+  position: absolute;
+  top: 18px;
+  white-space: nowrap;
+  padding-bottom: 5px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(236, 232, 224, 0.92);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.df-prompt-text::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 226, 214, 0.45), transparent);
+}
+.df-reticle-anchor.has-target .df-prompt-text {
+  opacity: 1;
+  transform: translateY(0);
+}
+.df-prompt-text.is-locked { color: #cc9052; }
+.df-prompt-text.is-locked::after {
+  background: linear-gradient(90deg, transparent, rgba(196, 134, 72, 0.55), transparent);
+}
+
+/* Frameless Top-Center Climax Countdown, Bottom-Right 9mm & Hiding Whisper */
+.df-climax-banner {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: rgba(232, 118, 108, 0.94);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+.df-climax-banner::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(186, 58, 52, 0.65), transparent);
+}
+.df-climax-banner.is-visible {
+  opacity: 1;
+  animation: df-pulse-soft 0.95s ease-in-out infinite;
+}
+
+.df-cam-br-ammo {
+  position: absolute;
+  bottom: 30px;
+  right: 34px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: rgba(230, 226, 218, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.df-cam-br-ammo.is-visible { opacity: 1; }
+
+.df-hide-hint {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(226, 222, 214, 0.74);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.df-hide-hint.is-visible { opacity: 1; }
+.df-hide-hint.is-holding { color: var(--df-amber); }
+
+/* Phase 10A: Frameless Upper-Left Event-Driven Objective Lead Strip */
+.df-obj-strip {
+  position: absolute;
+  top: 78px;
+  left: 34px;
+  max-width: min(460px, 56vw);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 11px;
+  border-left: 1.5px solid rgba(186, 62, 54, 0.72);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 900ms ease, transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.df-obj-strip.is-revealed {
+  opacity: 0.92;
+  transform: translateX(0);
+  transition: opacity 340ms ease, transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.df-obj-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(196, 184, 168, 0.68);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.96);
+}
+.df-obj-text {
+  font-family: var(--font-display);
+  font-size: clamp(16px, 1.8vw, 20px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: rgba(238, 232, 220, 0.94);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.96);
+}
+
+/* Phase 10A: Bottom-Center Diegetic Thought Whisper (Locked Doors & Anti-Stuck Nudges) */
+.df-whisper-line {
+  position: absolute;
+  bottom: 116px;
+  left: 50%;
+  max-width: min(560px, 84vw);
+  transform: translate(-50%, 6px);
+  text-align: center;
+  font-family: var(--font-type);
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: rgba(232, 226, 214, 0.88);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.98), 0 0 22px rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  transition: opacity 950ms ease, transform 950ms ease;
+  pointer-events: none;
+}
+.df-whisper-line.is-map-nudge {
+  color: rgba(224, 174, 122, 0.92);
+}
+.df-whisper-line.is-revealed {
+  opacity: 0.9;
+  transform: translate(-50%, 0);
+  transition: opacity 380ms ease, transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Phase 10A: Bottom-Center One-Time Contextual Micro-Tutorial (Frameless) */
+.df-tutorial-hint {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  max-width: 88vw;
+  transform: translate(-50%, 5px);
+  white-space: nowrap;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(226, 222, 212, 0.84);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.98);
+  opacity: 0;
+  transition: opacity 540ms ease, transform 540ms ease;
+  pointer-events: none;
+}
+.df-tutorial-hint.is-revealed {
+  opacity: 0.92;
+  transform: translate(-50%, 0);
+  transition: opacity 260ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.df-tutorial-hint.is-suppressed {
+  opacity: 0 !important;
+}
+.df-tut-key {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: #e8c79e;
+  padding: 0 2px;
+}
+
+.df-reticle-anchor.is-suppressed {
+  opacity: 0;
+}
+
+/* Phase 11: Frameless Low-Center Grab Struggle Prompt (Zero Boxes, Raw Crimson Hairline) */
+.df-grab-wrap {
+  position: absolute;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 110ms ease;
+}
+.df-grab-wrap.is-active {
+  opacity: 1;
+}
+.df-grab-primary {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #f0e6dc;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.98), 0 0 18px rgba(158, 42, 36, 0.65);
+  animation: df-grab-tremble 0.13s steps(2, end) infinite;
+}
+.df-grab-secondary {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(226, 178, 166, 0.84);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96);
+}
+.df-grab-secondary:empty {
+  display: none;
+}
+.df-grab-track {
+  width: 196px;
+  height: 2px;
+  margin-top: 2px;
+  background: rgba(168, 46, 40, 0.24);
+}
+.df-grab-fill {
+  width: 100%;
+  height: 100%;
+  background: #c83e36;
+  transform-origin: center center;
+  transform: scaleX(1);
+  animation: df-grab-flicker 0.18s steps(2, start) infinite;
+}
+@keyframes df-grab-tremble {
+  0% { transform: translate(-1px, 0.5px); }
+  50% { transform: translate(1.2px, -0.6px); }
+  100% { transform: translate(-0.8px, -0.4px); }
+}
+@keyframes df-grab-flicker {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.52; }
+}
+
+.df-ending-veil {
+  position: absolute;
+  inset: 0;
+  background: #dfe9ec;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+/* Physical Weathered Clinical Paper Overlay (Lore, Survival Guide, Map) */
+.df-paper-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: radial-gradient(circle at center, rgba(6, 7, 8, 0.72) 0%, rgba(2, 3, 4, 0.92) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.df-paper-overlay.is-open { opacity: 1; pointer-events: auto; }
+
+.df-paper-sheet {
+  width: min(580px, 100%);
+  max-height: 84vh;
+  overflow-y: auto;
+  padding: 34px 38px 28px;
+  background-color: #cbc3b2;
+  background-image: var(--df-paper-tex);
+  background-size: 512px 512px;
+  color: #1d1a17;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 0 42px rgba(42, 34, 24, 0.22);
+  transform: translateY(6px);
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.df-paper-overlay.is-open .df-paper-sheet { transform: translateY(0); }
+
+.df-paper-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(36, 30, 24, 0.28);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.df-paper-stamp { color: #7a231e; font-weight: 500; }
+.df-paper-code { color: rgba(34, 30, 26, 0.65); }
+
+.df-paper-title {
+  margin: 16px 0 14px;
+  font-family: var(--font-type);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #171411;
+}
+.df-lore-body {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-type);
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: #211d19;
+}
+.df-paper-sheet.is-handwritten .df-lore-body,
+.df-lore-body.is-handwritten {
+  font-family: var(--font-type);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.72;
+  color: #1c1814;
+}
+
+.df-paper-foot {
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(36, 30, 24, 0.24);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.df-paper-foot-note {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: rgba(34, 30, 26, 0.58);
+}
+.df-paper-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: #7a231e;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.df-paper-close:hover { opacity: 0.72; transform: translateX(3px); }
+
+@keyframes df-rec-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+@keyframes df-pulse-soft { 0%, 100% { opacity: 0.92; } 50% { opacity: 0.36; } }
+
+/* Dev Debug Overlay (F9 toggle, hidden by default, zero backdrop-filter) */
+.df-debug {
+  position: fixed;
+  top: 76px;
+  left: 24px;
+  width: 318px;
+  padding: 10px 12px;
+  background: rgba(6, 8, 10, 0.9);
+  border: 1px solid rgba(186, 184, 176, 0.24);
+  color: rgba(226, 224, 218, 0.92);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: none;
+  z-index: 40;
+  display: none;
+}
+.df-debug.is-open { display: block; }
+.df-debug-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(186, 184, 176, 0.18);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #d6d2c7;
+}
+.df-debug-sec { margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(186, 184, 176, 0.12); }
+.df-debug-row { display: flex; justify-content: space-between; gap: 8px; }
+.df-debug-k { color: rgba(176, 174, 166, 0.72); }
+.df-debug-v { color: #ece8de; text-align: right; }
+.df-debug-v.is-phase-peak { color: #d65a52; font-weight: 500; }
+.df-debug-v.is-phase-buildup { color: #c8964e; font-weight: 500; }
+.df-debug-v.is-phase-release { color: #a8b8ae; }
+.df-debug-v.is-god { color: #d6c89a; font-weight: 500; }
+.df-debug-keys { font-size: 10px; letter-spacing: 0.04em; color: rgba(176, 174, 166, 0.78); }
